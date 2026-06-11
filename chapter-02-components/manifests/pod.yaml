@@ -1,0 +1,27 @@
+# Chapter 02 — Simple Pod manifest
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx-pod
+  labels:
+    app: nginx
+    chapter: "02"
+spec:
+  containers:
+  - name: nginx
+    image: nginx:1.25-alpine
+    ports:
+    - containerPort: 80
+    resources:
+      requests:
+        memory: "64Mi"
+        cpu: "100m"
+      limits:
+        memory: "128Mi"
+        cpu: "200m"
+
+# Apply:   kubectl apply -f pod.yaml
+# Check:   kubectl get pods
+# Logs:    kubectl logs nginx-pod
+# Shell:   kubectl exec -it nginx-pod -- sh
+# Delete:  kubectl delete -f pod.yaml

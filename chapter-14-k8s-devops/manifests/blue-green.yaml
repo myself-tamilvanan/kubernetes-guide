@@ -1,0 +1,62 @@
+# Chapter 14 - Blue/Green Deployment
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp-blue
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: myapp
+      version: blue
+  template:
+    metadata:
+      labels:
+        app: myapp
+        version: blue
+    spec:
+      containers:
+      - name: app
+        image: hashicorp/http-echo:alpine
+        args: ["-text=v1 - BLUE deployment"]
+        ports:
+        - containerPort: 5678
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp-green
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: myapp
+      version: green
+  template:
+    metadata:
+      labels:
+        app: myapp
+        version: green
+    spec:
+      containers:
+      - name: app
+        image: hashicorp/http-echo:alpine
+        args: ["-text=v2 - GREEN deployment"]
+        ports:
+        - containerPort: 5678
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: myapp-service
+spec:
+  selector:
+    app: myapp
+    version: blue
+  ports:
+  - port: 80
+    targetPort: 5678
+
+# Test: kubectl port-forward svc/myapp-service 8080:80
+# Switch: kubectl patch svc myapp-service -p '{"spec":{"selector":{"version":"green"}}}'

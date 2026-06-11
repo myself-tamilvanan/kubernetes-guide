@@ -1,0 +1,106 @@
+# Chapter 08 — Namespace Isolation Lab
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dev-team
+  labels:
+    team: development
+    env: dev
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ops-team
+  labels:
+    team: operations
+---
+# ResourceQuota for dev-team
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: dev-quota
+  namespace: dev-team
+spec:
+  hard:
+    pods: "5"
+    requests.cpu: "500m"
+    requests.memory: "512Mi"
+    limits.cpu: "1"
+    limits.memory: "1Gi"
+---
+# Deployment in dev-team
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dev-nginx
+  namespace: dev-team
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dev-nginx
+  template:
+    metadata:
+      labels:
+        app: dev-nginx
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:alpine
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "64Mi"
+          limits:
+            cpu: "200m"
+            memory: "128Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-service
+  namespace: dev-team
+spec:
+  selector:
+    app: dev-nginx
+  ports:
+  - port: 80
+    targetPort: 80
+---
+# Deployment in ops-team
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ops-nginx
+  namespace: ops-team
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ops-nginx
+  template:
+    metadata:
+      labels:
+        app: ops-nginx
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:alpine
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-service
+  namespace: ops-team
+spec:
+  selector:
+    app: ops-nginx
+  ports:
+  - port: 80
+    targetPort: 80
+
+# Apply: kubectl apply -f namespaces.yaml
+# Check: kubectl get all -n dev-team
+#        kubectl get all -n ops-team
+# Clean: kubectl delete -f namespaces.yaml
